@@ -1,0 +1,626 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RentGuard AI — Vehicle Damage Detection</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+:root{
+  --bg:#080810;--surface:#0f0f1a;--card:#13131f;--border:#252538;--border2:#2f2f4a;
+  --accent:#ff4d1c;--accent2:#ff8c42;--accentg:linear-gradient(135deg,#ff4d1c,#ff8c42);
+  --green:#00e5a0;--red:#ff3b5c;--yellow:#ffd166;
+  --text:#eeeef8;--muted:#6868a0;--muted2:#9090c0;--glow:rgba(255,77,28,0.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 10% 0%,rgba(255,77,28,0.06) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 90% 100%,rgba(255,140,66,0.04) 0%,transparent 60%),linear-gradient(rgba(255,77,28,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,77,28,0.025) 1px,transparent 1px);background-size:auto,auto,48px 48px,48px 48px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:0 18px 80px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0 32px;border-bottom:1px solid var(--border);margin-bottom:52px}
+.logo{display:flex;align-items:center;gap:11px;cursor:pointer}
+.logo-mark{width:38px;height:38px;background:var(--accentg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 22px var(--glow)}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.4px}
+.logo-name span{color:var(--accent)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.nav-pill{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;padding:5px 12px;border-radius:20px;background:rgba(66,133,244,0.1);border:1px solid rgba(66,133,244,0.25);color:#4285f4}
+.api-status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:5px 12px;border-radius:20px;border:1px solid var(--border);cursor:pointer;transition:.2s}
+.api-status:hover{border-color:var(--border2);color:var(--muted2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:.3s}
+.dot.live{background:var(--green);box-shadow:0 0 8px var(--green)}
+.screen{display:none}
+.screen.active{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hero{text-align:center;padding:20px 0 56px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(66,133,244,0.08);border:1px solid rgba(66,133,244,0.2);color:#4285f4;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:30px;margin-bottom:28px}
+.hero h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(32px,6vw,58px);line-height:1.08;margin-bottom:20px;letter-spacing:-1px}
+.hero h1 em{font-style:normal;background:var(--accentg);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted2);font-size:14px;max-width:460px;margin:0 auto 36px;line-height:1.8}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn-primary{padding:14px 30px;background:var(--accentg);color:#fff;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:.25s;box-shadow:0 4px 24px rgba(255,77,28,0.35)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,77,28,0.45)}
+.btn-secondary{padding:14px 28px;background:transparent;color:var(--text);border:1px solid var(--border2);border-radius:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:.25s}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:flex;justify-content:center;gap:0;margin-top:52px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.stat{flex:1;padding:20px 14px;text-align:center;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.stat-lab{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.section-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:6px}
+.section-sub{color:var(--muted2);font-size:13px;margin-bottom:32px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+@media(max-width:580px){.form-grid{grid-template-columns:1fr}}
+.input-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:block}
+.input-field{width:100%;padding:13px 16px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;transition:.2s;outline:none}
+.input-field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,77,28,0.1)}
+.input-field::placeholder{color:var(--muted)}
+
+/* UPLOAD ZONE */
+.upload-section{margin-bottom:24px}
+.upload-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.upload-title{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.ubadge{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;padding:4px 10px;border-radius:20px}
+.ub-before{background:rgba(0,229,160,0.12);color:var(--green);border:1px solid rgba(0,229,160,0.3)}
+.ub-after{background:rgba(255,59,92,0.12);color:var(--red);border:1px solid rgba(255,59,92,0.3)}
+.upload-count{font-size:12px;color:var(--muted)}
+.dropzone{border:1.5px dashed var(--border2);border-radius:14px;background:var(--card);padding:22px;transition:.3s;position:relative}
+.dropzone:hover{border-color:var(--accent);box-shadow:0 0 20px var(--glow)}
+.dropzone.drag-over{border-color:var(--accent);background:rgba(255,77,28,0.04)}
+.dropzone.has-files.bz{border-style:solid;border-color:var(--green)}
+.dropzone.has-files.az{border-style:solid;border-color:var(--red)}
+.dz-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:2}
+.dz-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;pointer-events:none;gap:8px}
+.dz-icon{font-size:34px}
+.dz-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+.dz-sub{font-size:12px;color:var(--muted);line-height:1.6}
+.dz-hint{font-size:11px;color:var(--accent);background:rgba(255,77,28,0.08);padding:4px 12px;border-radius:20px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:12px}
+.tw{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.tw img{width:100%;height:100%;object-fit:cover;display:block}
+.tw-rm{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,0.75);color:#fff;border:none;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:3}
+.tw-rm:hover{background:var(--red)}
+.tw-n{position:absolute;bottom:4px;left:4px;font-size:9px;font-weight:700;background:rgba(0,0,0,0.6);color:#fff;padding:2px 5px;border-radius:4px}
+.add-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:10px;border-radius:8px;border:1px dashed var(--border2);background:transparent;color:var(--muted2);font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;transition:.2s;position:relative}
+.add-more:hover{border-color:var(--accent);color:var(--accent)}
+.add-more input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+.photo-ctr{text-align:center;font-size:12px;color:var(--muted);margin-bottom:16px;display:none}
+.photo-ctr span{color:var(--accent);font-weight:600}
+.analyze-btn{width:100%;padding:18px;background:var(--accentg);color:#fff;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;transition:.25s;box-shadow:0 4px 24px rgba(255,77,28,0.35)}
+.analyze-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,77,28,0.45)}
+.analyze-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.err-box{display:none;background:rgba(255,59,92,0.07);border:1px solid rgba(255,59,92,0.25);border-radius:10px;padding:16px 18px;color:var(--red);font-size:13px;margin-bottom:20px}
+.err-box.show{display:block}
+
+/* LOADING */
+.lw{text-align:center;padding:80px 20px}
+.pr{width:80px;height:80px;border-radius:50%;border:2px solid var(--border2);border-top-color:var(--accent);animation:spin .9s linear infinite;margin:0 auto 24px;position:relative}
+.pr::after{content:'🔍';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;animation:spin .9s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lt{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:10px}
+.ls-wrap{display:flex;flex-direction:column;gap:8px;max-width:340px;margin:32px auto 0;text-align:left}
+.ls{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);padding:8px 12px;background:var(--card);border-radius:8px;border:1px solid var(--border)}
+.ls.done{color:var(--green);border-color:rgba(0,229,160,0.2)}
+.ls.active{color:var(--text);border-color:var(--accent)}
+
+/* REPORT */
+.rt{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px}
+.rmeta{font-size:12px;color:var(--muted);margin-top:4px}
+.vp{padding:8px 20px;border-radius:30px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;white-space:nowrap}
+.vd{background:rgba(255,59,92,0.12);color:var(--red);border:1px solid rgba(255,59,92,0.35)}
+.vc{background:rgba(0,229,160,0.12);color:var(--green);border:1px solid rgba(0,229,160,0.35)}
+.ra{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}
+.ab{display:flex;align-items:center;gap:7px;padding:10px 18px;border-radius:9px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;transition:.2s;border:1px solid var(--border2);background:var(--card);color:var(--muted2)}
+.ab:hover{border-color:var(--accent);color:var(--text)}
+.ab.wa:hover{border-color:#25d366;color:#25d366}
+.rb{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:18px}
+.rh{padding:13px 20px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-weight:500}
+.rbody{padding:20px}
+.sr{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc{background:var(--surface);border-radius:12px;padding:18px 12px;text-align:center}
+.sn{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:4px}
+.sl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.ii{display:flex;gap:13px;padding:13px 15px;background:var(--surface);border-radius:10px;border-left:3px solid var(--border);margin-bottom:10px;font-size:13px;line-height:1.65}
+.ii:last-child{margin-bottom:0}
+.ii.high{border-color:var(--red)}.ii.medium{border-color:var(--accent)}.ii.low{border-color:var(--yellow)}.ii.none{border-color:var(--green)}
+.id{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.high .id{background:var(--red)}.medium .id{background:var(--accent)}.low .id{background:var(--yellow)}.none .id{background:var(--green)}
+.isev{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:10px;margin-left:8px;vertical-align:middle}
+.sh{background:rgba(255,59,92,0.12);color:var(--red)}.sm{background:rgba(255,77,28,0.12);color:var(--accent)}.sl2{background:rgba(255,209,102,0.12);color:var(--yellow)}.sn2{background:rgba(0,229,160,0.12);color:var(--green)}
+.ft{font-size:13px;color:#b0b0d0;line-height:1.85;white-space:pre-wrap}
+.gl{margin-bottom:16px}
+.gl-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.gg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.ir{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.iitem{padding:12px 14px;background:var(--surface);border-radius:9px}
+.ik{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.iv{font-size:13px;color:var(--text)}
+.bb{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:9px;border:1px solid var(--border2);background:transparent;color:var(--muted2);font-family:'DM Mono',monospace;font-size:13px;cursor:pointer;transition:.2s;margin-bottom:32px}
+.bb:hover{border-color:var(--accent);color:var(--text)}
+
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:100;align-items:center;justify-content:center;padding:20px}
+.mo.open{display:flex}
+.md{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:36px;max-width:500px;width:100%;animation:fadeUp .3s ease}
+.md h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px}
+.msub{color:var(--muted2);font-size:13px;line-height:1.7;margin-bottom:22px}
+.msteps{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px}
+.msteps h4{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.gs{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:12px;color:var(--muted2);line-height:1.6}
+.gs:last-child{margin-bottom:0}
+.gn{width:20px;height:20px;border-radius:50%;background:rgba(66,133,244,0.15);color:#4285f4;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.gs a{color:#4285f4;text-decoration:none}
+.mbtns{display:flex;gap:10px;margin-top:20px}
+.bsm{flex:1;padding:12px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;border:none}
+.bsm.p{background:linear-gradient(135deg,#4285f4,#34a853);color:#fff}
+.bsm.g{background:transparent;border:1px solid var(--border2);color:var(--muted2)}
+@media(max-width:480px){.stats{flex-direction:column}.stat{border-right:none;border-bottom:1px solid var(--border)}.stat:last-child{border-bottom:none}.sr{grid-template-columns:1fr 1fr}.ir{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="logo" onclick="showScreen('home')">
+    <div class="logo-mark">🛡️</div>
+    <div class="logo-name">Rent<span>Guard</span> AI</div>
+  </div>
+  <div class="nav-right">
+    <div class="nav-pill">Powered by Gemini</div>
+    <div class="api-status" onclick="openModal()">
+      <div class="dot" id="apiDot"></div>
+      <span id="apiLabel">Set API Key</span>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="hero">
+    <div class="hero-tag">🤖 Multi-Angle AI Detection</div>
+    <h1>Vehicle Damage Detection<br><em>Every Angle Covered</em></h1>
+    <p>Upload multiple photos from all angles before and after rental. AI automatically matches each view and detects any new damage — no manual comparison needed.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="startInspection()">🔍 Start Inspection</button>
+      <button class="btn-secondary" onclick="openModal()">⚙ Setup Free API</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-val">10+</div><div class="stat-lab">Photos Per Side</div></div>
+      <div class="stat"><div class="stat-val">AI</div><div class="stat-lab">Auto Angle Match</div></div>
+      <div class="stat"><div class="stat-val">PDF</div><div class="stat-lab">Report Export</div></div>
+      <div class="stat"><div class="stat-val">Free</div><div class="stat-lab">Gemini API</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- INSPECT -->
+<div class="screen" id="screen-inspect">
+  <button class="bb" onclick="showScreen('home')">← Back</button>
+  <div class="section-title">New Inspection</div>
+  <div class="section-sub">Fill in details then upload multiple photos from all angles — front, back, sides, interior</div>
+
+  <div class="form-grid">
+    <div><label class="input-label">Customer Name</label><input class="input-field" id="custName" placeholder="e.g. Mohamed Anas"></div>
+    <div><label class="input-label">Vehicle Number</label><input class="input-field" id="vehNum" placeholder="e.g. CAB-1234"></div>
+    <div><label class="input-label">Rental Date</label><input class="input-field" id="rentDate" type="date"></div>
+    <div><label class="input-label">Return Date</label><input class="input-field" id="returnDate" type="date"></div>
+  </div>
+
+  <!-- BEFORE -->
+  <div class="upload-section">
+    <div class="upload-header">
+      <div class="upload-title"><span class="ubadge ub-before">Before Rental</span> Photos at pickup</div>
+      <div class="upload-count" id="bc">0 photos</div>
+    </div>
+    <div class="dropzone bz" id="bz" ondragover="dov(event,'b')" ondragleave="dol('b')" ondrop="dof(event,'b')">
+      <input class="dz-input" type="file" accept="image/*" multiple onchange="addP('b',this)">
+      <div class="dz-ph" id="bph">
+        <div class="dz-icon">📸</div>
+        <div class="dz-title">Upload Before Photos</div>
+        <div class="dz-sub">Click or drag & drop multiple photos<br>Front · Rear · Left · Right · Interior · Roof</div>
+        <div class="dz-hint">✓ Select all at once or one by one</div>
+      </div>
+      <div class="thumbs" id="bt"></div>
+    </div>
+    <button class="add-more" id="bam" style="display:none">
+      <input type="file" accept="image/*" multiple onchange="addP('b',this)">
+      + Add More Before Photos
+    </button>
+  </div>
+
+  <!-- AFTER -->
+  <div class="upload-section">
+    <div class="upload-header">
+      <div class="upload-title"><span class="ubadge ub-after">After Rental</span> Photos at return</div>
+      <div class="upload-count" id="ac">0 photos</div>
+    </div>
+    <div class="dropzone az" id="az" ondragover="dov(event,'a')" ondragleave="dol('a')" ondrop="dof(event,'a')">
+      <input class="dz-input" type="file" accept="image/*" multiple onchange="addP('a',this)">
+      <div class="dz-ph" id="aph">
+        <div class="dz-icon">🔍</div>
+        <div class="dz-title">Upload After Photos</div>
+        <div class="dz-sub">Click or drag & drop multiple photos<br>Same angles as before photos</div>
+        <div class="dz-hint">✓ AI will match angles automatically</div>
+      </div>
+      <div class="thumbs" id="at"></div>
+    </div>
+    <button class="add-more" id="aam" style="display:none">
+      <input type="file" accept="image/*" multiple onchange="addP('a',this)">
+      + Add More After Photos
+    </button>
+  </div>
+
+  <div class="photo-ctr" id="pctr">
+    <span id="bnum">0</span> before · <span id="anum">0</span> after photos ready
+  </div>
+  <div class="err-box" id="errBox"></div>
+  <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()" disabled>🔍 Analyze All Photos for Damage</button>
+</div>
+
+<!-- LOADING -->
+<div class="screen" id="screen-loading">
+  <div class="lw">
+    <div class="pr"></div>
+    <div class="lt">Analyzing All Photos</div>
+    <div style="color:var(--muted);font-size:13px" id="lsub">AI is comparing all angles...</div>
+    <div class="ls-wrap">
+      <div class="ls done" id="ls1">✓ &nbsp;Photos uploaded</div>
+      <div class="ls active" id="ls2">◌ &nbsp;Matching angles automatically...</div>
+      <div class="ls" id="ls3">◌ &nbsp;Detecting damage across all views...</div>
+      <div class="ls" id="ls4">◌ &nbsp;Generating full report...</div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT -->
+<div class="screen" id="screen-report">
+  <button class="bb" onclick="showScreen('home')">← New Inspection</button>
+  <div class="rt">
+    <div>
+      <div class="section-title" id="rTitle">Report</div>
+      <div class="rmeta" id="rMeta"></div>
+    </div>
+    <div class="vp" id="rVerdict"></div>
+  </div>
+  <div class="ra">
+    <button class="ab" onclick="exportPDF()">📄 Export PDF</button>
+    <button class="ab wa" onclick="shareWA()">💬 Share on WhatsApp</button>
+    <button class="ab" onclick="startInspection()">+ New Inspection</button>
+  </div>
+  <div class="rb"><div class="rh">📋 Rental Details</div><div class="rbody"><div class="ir" id="infoRow"></div></div></div>
+  <div class="rb"><div class="rh">📸 Vehicle Photos</div><div class="rbody" id="photoRpt"></div></div>
+  <div class="rb"><div class="rh">📊 Damage Score</div><div class="rbody"><div class="sr" id="scoreRow"></div></div></div>
+  <div class="rb"><div class="rh">🔎 Detected Issues</div><div class="rbody" id="issueList"></div></div>
+  <div class="rb"><div class="rh">📋 Full AI Analysis</div><div class="rbody"><div class="ft" id="fullText"></div></div></div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="mo" id="apiModal">
+  <div class="md">
+    <h2>⚙ Setup Google Gemini API</h2>
+    <p class="msub">Get your FREE Gemini API key in 2 minutes. No credit card needed.</p>
+    <div class="msteps">
+      <h4>How to get your free key</h4>
+      <div class="gs"><div class="gn">1</div>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a></div>
+      <div class="gs"><div class="gn">2</div>Sign in with your Google account</div>
+      <div class="gs"><div class="gn">3</div>Click <strong>"Create API Key"</strong></div>
+      <div class="gs"><div class="gn">4</div>Copy and paste it below</div>
+    </div>
+    <label class="input-label">Gemini API Key</label>
+    <input class="input-field" id="apiKeyInput" type="password" placeholder="AIza..." style="margin-bottom:0">
+    <div class="mbtns">
+      <button class="bsm g" onclick="closeModal()">Cancel</button>
+      <button class="bsm p" onclick="saveKey()">✓ Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAX_P = 10;
+let S = {
+  key: 'AIzaSyDbHx5MY_tcbw_gzAFJQjkD8D27a0JfCrQ',
+  b: [], a: [], result: null, form: {}
+};
+
+window.onload = () => {
+  updateDot();
+  const t = new Date().toISOString().split('T')[0];
+  document.getElementById('rentDate').value = t;
+  document.getElementById('returnDate').value = t;
+  // API key pre-configured
+};
+
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + n).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function startInspection() {
+  showScreen('inspect');
+}
+function openModal() { document.getElementById('apiKeyInput').value = S.key; document.getElementById('apiModal').classList.add('open'); }
+function closeModal() { document.getElementById('apiModal').classList.remove('open'); }
+function saveKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k || k.length < 10) { alert('Enter a valid Gemini API key.'); return; }
+  S.key = k; localStorage.setItem('rg_key', k); updateDot(); closeModal();
+}
+function updateDot() {
+  document.getElementById('apiDot').className = 'dot' + (S.key ? ' live' : '');
+  document.getElementById('apiLabel').textContent = S.key ? 'Gemini Connected' : 'Set API Key';
+}
+document.getElementById('apiModal').addEventListener('click', e => { if (e.target === document.getElementById('apiModal')) closeModal(); });
+
+// Drag drop
+function dov(e, t) { e.preventDefault(); document.getElementById(t+'z').classList.add('drag-over'); }
+function dol(t) { document.getElementById(t+'z').classList.remove('drag-over'); }
+function dof(e, t) { e.preventDefault(); dol(t); processFiles(t, Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))); }
+function addP(t, inp) { processFiles(t, Array.from(inp.files)); inp.value = ''; }
+
+function processFiles(t, files) {
+  const arr = S[t];
+  const rem = MAX_P - arr.length;
+  if (rem <= 0) { alert('Max ' + MAX_P + ' photos per side.'); return; }
+  files.slice(0, rem).forEach(f => resize(f, url => { arr.push(url); renderThumbs(t); checkReady(); }));
+}
+
+function resize(file, cb) {
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1024;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function renderThumbs(t) {
+  const arr = S[t];
+  const isB = t === 'b';
+  const grid = document.getElementById(isB ? 'bt' : 'at');
+  const ph = document.getElementById(isB ? 'bph' : 'aph');
+  const zone = document.getElementById(isB ? 'bz' : 'az');
+  const am = document.getElementById(isB ? 'bam' : 'aam');
+  const cnt = document.getElementById(isB ? 'bc' : 'ac');
+
+  grid.innerHTML = arr.map((src, i) => `
+    <div class="tw">
+      <img src="${src}">
+      <button class="tw-rm" onclick="rmP('${t}',${i})">✕</button>
+      <div class="tw-n">${i+1}</div>
+    </div>`).join('');
+
+  if (arr.length > 0) {
+    ph.style.display = 'none';
+    zone.classList.add('has-files');
+    am.style.display = arr.length < MAX_P ? 'flex' : 'none';
+  } else {
+    ph.style.display = '';
+    zone.classList.remove('has-files');
+    am.style.display = 'none';
+  }
+  cnt.textContent = arr.length + ' photo' + (arr.length !== 1 ? 's' : '');
+  updateCtr();
+}
+
+function rmP(t, i) { S[t].splice(i, 1); renderThumbs(t); checkReady(); }
+
+function updateCtr() {
+  const b = S.b.length, a = S.a.length;
+  const el = document.getElementById('pctr');
+  if (b > 0 || a > 0) {
+    el.style.display = 'block';
+    document.getElementById('bnum').textContent = b;
+    document.getElementById('anum').textContent = a;
+  } else { el.style.display = 'none'; }
+}
+
+function checkReady() {
+  document.getElementById('analyzeBtn').disabled = !(S.b.length > 0 && S.a.length > 0);
+}
+
+async function runAnalysis() {
+  const err = document.getElementById('errBox');
+  err.classList.remove('show');
+  S.form = {
+    customer: document.getElementById('custName').value.trim() || 'N/A',
+    vehicle: document.getElementById('vehNum').value.trim() || 'N/A',
+    rentDate: document.getElementById('rentDate').value || 'N/A',
+    returnDate: document.getElementById('returnDate').value || 'N/A',
+    timestamp: new Date().toLocaleString(),
+    bCount: S.b.length, aCount: S.a.length
+  };
+  document.getElementById('lsub').textContent = `Comparing ${S.form.bCount} before + ${S.form.aCount} after photos...`;
+  showScreen('loading');
+  animLoad();
+
+  const prompt = `You are a professional vehicle damage inspector AI.
+
+You will receive ${S.form.bCount} BEFORE photos (vehicle at pickup) then ${S.form.aCount} AFTER photos (vehicle at return).
+
+Photos may be from different angles and in any order. Your tasks:
+1. Intelligently identify and match similar angles between before and after sets
+2. Carefully compare each matched view for NEW damage only
+3. Look for: scratches, dents, chips, cracks, stains, broken parts, marks
+4. Cover all areas: front bumper, rear bumper, both sides, all doors, hood, roof, trunk, wheels, glass, interior
+
+Return ONLY valid JSON, no markdown, no backticks, no extra text:
+{
+  "verdict": "DAMAGE_FOUND" or "NO_DAMAGE",
+  "damage_score": 0-100,
+  "angles_matched": "brief note on which angles were successfully compared",
+  "condition_before": "overall vehicle condition before in one sentence",
+  "condition_after": "overall vehicle condition after in one sentence",
+  "issues": [
+    {
+      "title": "short title",
+      "description": "detailed description of damage found",
+      "severity": "high" or "medium" or "low" or "none",
+      "location": "exact location e.g. front left door, rear bumper right corner"
+    }
+  ],
+  "recommendation": "specific action for the rental company",
+  "full_analysis": "2-3 sentence professional summary covering all angles inspected"
+}`;
+
+  try {
+    const parts = [{ text: prompt }];
+    S.b.forEach((src, i) => {
+      parts.push({ text: `BEFORE photo ${i+1} of ${S.b.length}:` });
+      parts.push({ inline_data: { mime_type: 'image/jpeg', data: src.split(',')[1] }});
+    });
+    S.a.forEach((src, i) => {
+      parts.push({ text: `AFTER photo ${i+1} of ${S.a.length}:` });
+      parts.push({ inline_data: { mime_type: 'image/jpeg', data: src.split(',')[1] }});
+    });
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${S.key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 2000, responseMimeType: 'application/json' }
+        })
+      }
+    );
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    let clean = raw.replace(/```json/gi,'').replace(/```/g,'').trim();
+    const jm = clean.match(/{[\s\S]*}/);
+    if (jm) clean = jm[0];
+    clean = clean.replace(/,(\s*[}\]])/g,'$1');
+    S.result = JSON.parse(clean);
+    await new Promise(r => setTimeout(r, 600));
+    renderReport();
+    showScreen('report');
+
+  } catch(e) {
+    console.error(e);
+    showScreen('inspect');
+    err.textContent = '⚠ ' + (e.message || 'Analysis failed. Check API key and try again.');
+    err.classList.add('show');
+  }
+}
+
+function animLoad() {
+  const ids = ['ls1','ls2','ls3','ls4'];
+  const txt = ['✓ Photos uploaded','✓ Matching angles automatically...','✓ Detecting damage across all views...','✓ Generating full report...'];
+  let i = 1;
+  const iv = setInterval(() => {
+    if (i >= ids.length) { clearInterval(iv); return; }
+    document.getElementById(ids[i-1]).className = 'ls done';
+    document.getElementById(ids[i-1]).textContent = txt[i-1];
+    document.getElementById(ids[i]).className = 'ls active';
+    i++;
+  }, 3500);
+}
+
+function renderReport() {
+  const r = S.result, f = S.form;
+  document.getElementById('rTitle').textContent = 'Report — ' + f.vehicle;
+  document.getElementById('rMeta').textContent = `${f.customer} · ${f.bCount} before + ${f.aCount} after photos · ${f.timestamp}`;
+
+  const vEl = document.getElementById('rVerdict');
+  vEl.className = 'vp ' + (r.verdict === 'DAMAGE_FOUND' ? 'vd' : 'vc');
+  vEl.textContent = r.verdict === 'DAMAGE_FOUND' ? '⚠ Damage Detected' : '✓ No Damage Found';
+
+  document.getElementById('infoRow').innerHTML = `
+    <div class="iitem"><div class="ik">Customer</div><div class="iv">${f.customer}</div></div>
+    <div class="iitem"><div class="ik">Vehicle No.</div><div class="iv">${f.vehicle}</div></div>
+    <div class="iitem"><div class="ik">Rental Date</div><div class="iv">${f.rentDate}</div></div>
+    <div class="iitem"><div class="ik">Return Date</div><div class="iv">${f.returnDate}</div></div>`;
+
+  document.getElementById('photoRpt').innerHTML = `
+    <div class="gl">
+      <div class="gl-label"><span class="ubadge ub-before">Before</span>${f.bCount} photos</div>
+      <div class="gg">${S.b.map(s=>`<img src="${s}">`).join('')}</div>
+    </div>
+    <div class="gl" style="margin-top:14px">
+      <div class="gl-label"><span class="ubadge ub-after">After</span>${f.aCount} photos</div>
+      <div class="gg">${S.a.map(s=>`<img src="${s}">`).join('')}</div>
+    </div>
+    ${r.angles_matched ? `<div style="margin-top:10px;font-size:11px;color:var(--muted)">🔗 ${r.angles_matched}</div>` : ''}`;
+
+  const sc = r.damage_score;
+  const col = sc > 60 ? 'var(--red)' : sc > 30 ? 'var(--accent)' : 'var(--green)';
+  document.getElementById('scoreRow').innerHTML = `
+    <div class="sc"><div class="sn" style="color:${col}">${sc}<span style="font-size:13px">/100</span></div><div class="sl">Damage Score</div></div>
+    <div class="sc"><div class="sn" style="font-size:12px;color:var(--muted2);line-height:1.4;margin-top:4px">${r.condition_before}</div><div class="sl" style="margin-top:8px">Before</div></div>
+    <div class="sc"><div class="sn" style="font-size:12px;color:var(--muted2);line-height:1.4;margin-top:4px">${r.condition_after}</div><div class="sl" style="margin-top:8px">After</div></div>`;
+
+  document.getElementById('issueList').innerHTML = r.issues.map(is => `
+    <div class="ii ${is.severity}">
+      <div class="id"></div>
+      <div><strong>${is.title}</strong><span class="isev s${is.severity.charAt(0)}${is.severity.length>1?is.severity.slice(1,2):''}">${is.severity}</span>
+      <span style="color:var(--muted);font-size:11px;margin-left:6px">📍 ${is.location||''}</span><br>${is.description}</div>
+    </div>`).join('');
+
+  document.getElementById('fullText').textContent = r.full_analysis + '\n\n📌 Recommendation: ' + r.recommendation;
+}
+
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const r = S.result, f = S.form;
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(255,77,28);
+  doc.text('RentGuard AI — Inspection Report', 20, 25);
+  doc.setFontSize(9);doc.setTextColor(120,120,160);
+  doc.text(`Generated: ${f.timestamp} | Photos: ${f.bCount} before, ${f.aCount} after`, 20, 33);
+  doc.setDrawColor(40,40,60);doc.line(20,37,190,37);
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,50);doc.text('Rental Details',20,47);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,60,90);
+  doc.text(`Customer: ${f.customer}`,20,56);doc.text(`Vehicle: ${f.vehicle}`,110,56);
+  doc.text(`Rental: ${f.rentDate}`,20,64);doc.text(`Return: ${f.returnDate}`,110,64);
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,50);doc.text('Verdict',20,78);
+  const vc = r.verdict==='DAMAGE_FOUND'?[220,40,60]:[0,180,120];
+  doc.setTextColor(...vc);doc.setFontSize(14);
+  doc.text(r.verdict==='DAMAGE_FOUND'?'DAMAGE DETECTED':'NO DAMAGE FOUND',20,87);
+  doc.setTextColor(30,30,50);doc.setFontSize(11);doc.setFont('helvetica','bold');
+  doc.text(`Damage Score: ${r.damage_score}/100`,20,97);
+  if (r.angles_matched) { doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,100,140);doc.text(`Angles: ${r.angles_matched}`,20,105); }
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,50);doc.text('Issues',20,115);
+  let y=124;
+  r.issues.forEach(is=>{
+    if(y>270){doc.addPage();y=20;}
+    const sc=is.severity==='high'?[220,40,60]:is.severity==='medium'?[255,100,30]:is.severity==='low'?[255,180,50]:[0,180,120];
+    doc.setFillColor(...sc);doc.circle(23,y-1,2,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(30,30,50);
+    doc.text(`${is.title} (${is.severity.toUpperCase()}) — ${is.location||''}`,28,y);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,80,110);
+    const ln=doc.splitTextToSize(is.description,162);doc.text(ln,28,y+6);y+=10+ln.length*5;
+  });
+  if(y>240){doc.addPage();y=20;}
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,50);doc.text('Analysis',20,y+10);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,80,110);
+  const al=doc.splitTextToSize(r.full_analysis+'\n\nRecommendation: '+r.recommendation,170);
+  doc.text(al,20,y+19);
+  doc.setFontSize(8);doc.setTextColor(160,160,190);doc.text('Powered by RentGuard AI · Gemini Vision',20,290);
+  doc.save(`RentGuard-${f.vehicle}-${f.rentDate}.pdf`);
+}
+
+function shareWA() {
+  const r = S.result, f = S.form;
+  const msg = `🛡️ *RentGuard AI Report*\n\n👤 ${f.customer}\n🚗 ${f.vehicle}\n📅 ${f.rentDate} → ${f.returnDate}\n📸 ${f.bCount} before + ${f.aCount} after photos\n\n${r.verdict==='DAMAGE_FOUND'?'⚠ *DAMAGE DETECTED*':'✅ *NO DAMAGE FOUND*'}\n📊 Score: ${r.damage_score}/100\n\n${r.full_analysis}\n\n📌 ${r.recommendation}\n\n_RentGuard AI_`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+</script>
+</body>
+</html>
